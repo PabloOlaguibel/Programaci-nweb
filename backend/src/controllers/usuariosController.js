@@ -1,0 +1,8 @@
+import bcrypt from 'bcryptjs'; import {all,get,run,audit} from '../config/db.js';
+export default {
+ list: async(req,res)=>res.json(await all('SELECT id,nombre,correo,rol,telefono,distrito,estado,fecha_registro FROM usuarios ORDER BY id DESC')),
+ detail: async(req,res)=>{const row=await get('SELECT id,nombre,correo,rol,telefono,distrito,estado,fecha_registro FROM usuarios WHERE id=?',[req.params.id]);row?res.json(row):res.status(404).json({message:'No encontrado'})},
+ create: async(req,res)=>{const {nombre,correo,password,rol='estudiante',telefono,distrito,estado=1}=req.body;if(!nombre||!correo||!password)return res.status(400).json({message:'Faltan datos'});const hash=await bcrypt.hash(password,10);const r=await run('INSERT INTO usuarios(nombre,correo,password,rol,telefono,distrito,estado) VALUES(?,?,?,?,?,?,?)',[nombre,correo,hash,rol,telefono,distrito,estado]);await audit('CREATE','usuarios',correo);res.status(201).json({id:r.lastID,nombre,correo,rol,telefono,distrito,estado});},
+ update: async(req,res)=>{const allowed=['nombre','correo','rol','telefono','distrito','estado'];const names=allowed.filter(f=>req.body[f]!==undefined); if(req.body.password){names.push('password');req.body.password=await bcrypt.hash(req.body.password,10)} if(!names.length)return res.status(400).json({message:'Sin datos'});await run(`UPDATE usuarios SET ${names.map(f=>f+'=?').join(',')} WHERE id=?`,[...names.map(f=>req.body[f]),req.params.id]);await audit('UPDATE','usuarios',`id ${req.params.id}`);res.json({message:'Usuario actualizado'});},
+ remove: async(req,res)=>{await run('UPDATE usuarios SET estado=0 WHERE id=?',[req.params.id]);await audit('DISABLE','usuarios',`id ${req.params.id}`);res.json({message:'Usuario desactivado'});}
+}

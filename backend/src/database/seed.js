@@ -1,0 +1,13 @@
+import bcrypt from 'bcryptjs'; import {initDb,run} from '../config/db.js';
+await initDb();
+await run('DELETE FROM auditoria'); await run('DELETE FROM donaciones'); await run('DELETE FROM solicitudes'); await run('DELETE FROM recursos'); await run('DELETE FROM usuarios');
+const users=[['Administrador','admin@yachaylink.pe','Admin12345','admin','Huancayo'],['Estudiante Demo','estudiante@yachaylink.pe','Estu12345','estudiante','El Tambo'],['Voluntario Demo','voluntario@yachaylink.pe','Volun12345','voluntario','Chilca'],['Ana Beneficiaria','ana@yachaylink.pe','Ana12345','estudiante','Huancayo'],['Carlos Voluntario','carlos@yachaylink.pe','Carlos12345','voluntario','Pilcomayo']];
+for(const [n,c,p,r,d] of users){ await run('INSERT INTO usuarios(nombre,correo,password,rol,distrito) VALUES(?,?,?,?,?)',[n,c,await bcrypt.hash(p,10),r,d]); }
+const recursos=[['Guía visual de matemáticas','Material con ejercicios resueltos para álgebra y aritmética','Matemática','PDF','https://example.com/matematicas',3,5],['Kit de comprensión lectora','Lecturas y preguntas para reforzar comunicación','Comunicación','PDF','https://example.com/comunicacion',5,4],['Ruta básica de inglés','Vocabulario y práctica inicial','Inglés','Video','https://example.com/ingles',3,3],['Introducción a computación','Conceptos básicos de tecnología e internet seguro','Computación','PDF','https://example.com/computacion',5,5]];
+for(const r of recursos) await run('INSERT INTO recursos(titulo,descripcion,curso,tipo,enlace,usuario_id,impacto) VALUES(?,?,?,?,?,?,?)',r);
+const solicitudes=[[2,3,'Matemática','Necesito apoyo con ecuaciones de primer grado','en proceso','alta'],[4,5,'Comunicación','Refuerzo en comprensión lectora','pendiente','media'],[2,5,'Computación','Apoyo para usar herramientas digitales','atendido','alta'],[4,3,'Inglés','Práctica de vocabulario básico','atendido','baja']];
+for(const s of solicitudes) await run('INSERT INTO solicitudes(estudiante_id,voluntario_id,curso,descripcion,estado,urgencia) VALUES(?,?,?,?,?,?)',s);
+const donaciones=[['Comunidad local','Libros','Paquete de libros escolares','entregado',2,12],['Empresa solidaria','Cuadernos','Cuadernos para estudiantes','asignado',4,30],['Voluntarios Huancayo','Útiles','Lapiceros, reglas y colores','registrado',null,45],['Biblioteca vecinal','Material digital','Recursos educativos digitales','entregado',2,20]];
+for(const d of donaciones) await run('INSERT INTO donaciones(donante,tipo_material,descripcion,estado,beneficiario_id,cantidad) VALUES(?,?,?,?,?,?)',d);
+await run("INSERT INTO auditoria(accion,modulo,detalle) VALUES('SEED','sistema','Datos demo PRO cargados')");
+console.log('Base de datos PRO inicializada con usuarios y datos demo.'); process.exit(0);

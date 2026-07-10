@@ -1,0 +1,6 @@
+import {Router} from 'express'; import {register,login,me} from '../controllers/authController.js'; import {authRequired,allowRoles} from '../middleware/auth.js'; import usuarios from '../controllers/usuariosController.js'; import recursos from '../controllers/recursosController.js'; import solicitudes from '../controllers/solicitudesController.js'; import donaciones from '../controllers/donacionesController.js'; import {impacto} from '../controllers/reportesController.js';
+const r=Router();
+r.post('/auth/register',register); r.post('/auth/login',login); r.get('/auth/me',authRequired,me);
+function crud(path,c,roles=['admin','voluntario','estudiante']){r.get(path,authRequired,c.list);r.get(path+'/:id',authRequired,c.detail);r.post(path,authRequired,allowRoles(...roles),c.create);r.put(path+'/:id',authRequired,allowRoles(...roles),c.update);r.delete(path+'/:id',authRequired,allowRoles('admin'),c.remove)}
+crud('/usuarios',usuarios,['admin']); crud('/recursos',recursos,['admin','voluntario']); crud('/solicitudes',solicitudes,['admin','estudiante','voluntario']); crud('/donaciones',donaciones,['admin','voluntario','estudiante']);
+r.get('/reportes/impacto',authRequired,impacto); export default r;
